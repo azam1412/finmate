@@ -9,7 +9,7 @@
 //  - Permintaan tanpa header Origin (bot Telegram, curl, server-ke-server) tidak dipengaruhi CORS.
 //
 // CATATAN: CORS bukan pengganti autentikasi. Selama autentikasi belum ada, API hanya boleh
-// dijalankan di komputer lokal (lihat BIND_HOST di app.js).
+// dijalankan di komputer lokal (lihat BIND_HOST di src/server.js).
 
 export function parseAllowedOrigins(value, warn = console.warn) {
     if (typeof value !== "string" || value.trim() === "") {

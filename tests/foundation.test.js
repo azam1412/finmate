@@ -4,6 +4,7 @@
 // Tes ini membuat user & dompet SEMENTARA (nama diawali "__test_") lalu menghapusnya kembali,
 // sehingga data asli Anda tidak tersentuh.
 
+import "./helpers/requireTestDatabase.js";
 import "dotenv/config";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +18,7 @@ import { jsonReplacer } from "../src/utils/serialize.js";
 import { parseId, parseMoney } from "../src/utils/validators.js";
 import { runInTransaction, lockWallets } from "../src/utils/dbTransaction.js";
 
-const APP_PATH = fileURLToPath(new URL("../src/app.js", import.meta.url));
+const APP_PATH = fileURLToPath(new URL("../src/server.js", import.meta.url));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let userA;

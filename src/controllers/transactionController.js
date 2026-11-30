@@ -12,8 +12,11 @@ import {
 // (kepemilikan, status, saldo, penguncian) ada di service. userId HANYA dari req.user.id
 // (userContext), tidak pernah dari body, query, params, atau header.
 
-// Pembuatan (Stage 2.3a). Respons: 201 jika transaksi baru dibuat; 200 jika permintaan ulang
-// dengan idempotencyKey dan isi yang sama (mengembalikan transaksi yang sudah ada, created: false).
+// Pembuatan (Stage 2.3a). Respons: { success: true, created, data }. Field `created` SENGAJA dipertahankan
+// (kontrak yang terdokumentasi dan dites):
+//   - transaksi baru dibuat                  -> HTTP 201 dan created: true
+//   - replay idempotencyKey dengan isi sama  -> HTTP 200 dan created: false (mengembalikan transaksi yang ada)
+// Hanya endpoint pembuatan yang memuat `created`; confirm/cancel/list/detail tidak.
 function createHandler(service) {
     return async (req, res) => {
         const { transaction, created } = await service(req.user.id, req.body);

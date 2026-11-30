@@ -3,6 +3,7 @@
 // Tes membuat user, dompet, dan kategori SEMENTARA (nama diawali "__test_") lalu menghapusnya kembali.
 // Data seed milik Anda tidak disentuh dan tidak dipakai.
 
+import "./helpers/requireTestDatabase.js";
 import "dotenv/config";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";

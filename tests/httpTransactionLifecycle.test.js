@@ -7,6 +7,7 @@
 // Setiap tes memeriksa isi respons, status transaksi DI DATABASE, dan saldo (dibaca ulang dari
 // database lewat getWalletBalances, lalu dicocokkan dengan saldo di respons).
 
+import "./helpers/requireTestDatabase.js";
 import "dotenv/config";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";

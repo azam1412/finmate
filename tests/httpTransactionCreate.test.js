@@ -4,6 +4,7 @@
 // Tes menjalankan server sungguhan (src/app.js) di port 3201-3202 dan membuat user, dompet,
 // dan kategori SEMENTARA (nama diawali "__test_") yang dihapus kembali di akhir.
 
+import "./helpers/requireTestDatabase.js";
 import "dotenv/config";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";

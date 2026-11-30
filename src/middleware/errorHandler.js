@@ -1,6 +1,17 @@
 import { Prisma } from "@prisma/client";
 import AppError from "../utils/AppError.js";
 
+// Error body parser (express.json / express.urlencoded, body-parser 2.x + raw-body 3.x) yang memang
+// kesalahan request. Pesan di bawah ditetapkan di sini; pesan asli library tidak ditampilkan.
+// Tipe yang sengaja TIDAK ada di sini: stream.not.readable, stream.encoding.set (status 500 = bug internal).
+const BODY_PARSER_REQUEST_ERRORS = {
+    "encoding.unsupported": { status: 415, code: "UNSUPPORTED_MEDIA_TYPE", message: "Content-Encoding is not supported" },
+    "charset.unsupported": { status: 415, code: "UNSUPPORTED_MEDIA_TYPE", message: "Charset is not supported" },
+    "parameters.too.many": { status: 413, code: "PAYLOAD_TOO_LARGE", message: "Request body is too large" },
+    "request.aborted": { status: 400, code: "BAD_REQUEST", message: "Request was aborted before it was fully received" },
+    "request.size.invalid": { status: 400, code: "BAD_REQUEST", message: "Request body size does not match Content-Length" },
+};
+
 // Dipasang SETELAH semua route: menangani URL yang tidak ada.
 export function notFoundHandler(req, res, next) {
     next(new AppError(404, "ROUTE_NOT_FOUND", `Route ${req.method} ${req.path} not found`));
@@ -26,6 +37,15 @@ export function errorHandler(err, req, res, next) {
 
     if (err.type === "entity.too.large") {
         return sendError(res, 413, "PAYLOAD_TOO_LARGE", "Request body is too large");
+    }
+
+    // 2b. Kesalahan request lain dari body parser (Stage 2.3d, L1). Daftar putih berdasarkan `type`
+    // DAN status asli error itu harus cocok, supaya error internal tidak berubah menjadi 4xx
+    // (contoh: stream.not.readable dan stream.encoding.set tetap 500 karena itu bug, bukan salah klien).
+    const parserError = BODY_PARSER_REQUEST_ERRORS[err.type];
+
+    if (parserError && Object.hasOwn(BODY_PARSER_REQUEST_ERRORS, err.type) && err.status === parserError.status) {
+        return sendError(res, parserError.status, parserError.code, parserError.message);
     }
 
     // 3. Error database yang sudah dikenal. Pesan aslinya TIDAK ditampilkan ke pengguna.

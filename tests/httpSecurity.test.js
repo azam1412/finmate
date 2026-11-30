@@ -2,6 +2,7 @@
 // Server sungguhan dijalankan di port 3211-3213. Data uji sementara dihapus di akhir.
 // CATATAN: ini BUKAN pengganti autentikasi.
 
+import "./helpers/requireTestDatabase.js";
 import "dotenv/config";
 import os from "node:os";
 import net from "node:net";

@@ -3,6 +3,7 @@
 // Server sungguhan (src/app.js) dijalankan di port 3231-3233. Data sementara (nama diawali
 // "__test_") dihapus di akhir.
 
+import "./helpers/requireTestDatabase.js";
 import "dotenv/config";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";

@@ -18,13 +18,6 @@ const app = express();
 // Serialisasi BigInt dan Decimal untuk seluruh respons JSON
 app.set("json replacer", jsonReplacer);
 
-const PORT = process.env.PORT || 3000;
-
-// Selama belum ada autentikasi, server hanya mendengarkan di komputer ini (loopback).
-// Ubah BIND_HOST hanya bila Anda benar-benar mengerti risikonya.
-const HOST = process.env.BIND_HOST || "127.0.0.1";
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
-
 // Middleware
 app.use(cors(buildCorsOptions(process.env)));
 app.use(helmet());
@@ -52,12 +45,14 @@ app.get("/health", async (req, res) => {
     } catch (error) {
         console.error("Health check failed:", error);
 
-        res.status(500).json({ 
-            success: false, 
-            message: "Error occurred while checking health", 
-            database: "disconnected", 
-            error: error.message, 
-            timestamp: new Date().toISOString() 
+        // Detail error (pesan Prisma, host, dll.) hanya dicatat di server, TIDAK dikirim ke klien.
+        // Bentuk dan status (500) tetap; ditambah `code` agar seragam dengan format error API lain.
+        res.status(500).json({
+            success: false,
+            code: "HEALTH_CHECK_FAILED",
+            message: "Health check failed",
+            database: "disconnected",
+            timestamp: new Date().toISOString()
         });
     }
 });
@@ -71,17 +66,5 @@ app.use(notFoundHandler);
 //global error handler harus dipasang paling akhir
 app.use(errorHandler);
 
-//export app untuk digunakan di server.js
+// Hanya mengekspor app. Server dijalankan oleh src/server.js (PORT dan BIND_HOST juga diatur di sana).
 export default app;
-
-//menjalankan server
-app.listen(PORT, HOST, () => {
-    console.log(`Server is running on http://${HOST}:${PORT}`);
-
-    if (!LOOPBACK_HOSTS.has(HOST)) {
-        console.warn(
-            `PERINGATAN: server dapat diakses dari luar komputer ini (BIND_HOST=${HOST}), ` +
-                "padahal autentikasi belum tersedia. Jangan ekspos API ini ke jaringan publik."
-        );
-    }
-});

@@ -2,6 +2,7 @@
 // Jalankan dengan: npm test
 // Tes membuat user dan dompet SEMENTARA (nama diawali "__test_") lalu menghapusnya kembali.
 
+import "./helpers/requireTestDatabase.js";
 import "dotenv/config";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
