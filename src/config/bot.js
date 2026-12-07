@@ -18,7 +18,16 @@ export class BotConfigError extends Error {
 const TOKEN_PATTERN = /^\d{6,12}:[A-Za-z0-9_-]{30,60}$/;
 
 // ID pengguna Telegram: bilangan bulat positif (ID negatif = grup/channel, tidak diterima).
-const USER_ID_PATTERN = /^[1-9]\d{0,14}$/;
+// Telegram dapat memakai hingga 52 bit signifikan, jadi ID valid bisa 16 digit. Batas atasnya adalah
+// Number.MAX_SAFE_INTEGER (9007199254740991): ctx.from.id adalah Number di JavaScript, sehingga ID di atas
+// batas itu tidak bisa dicocokkan dengan aman. Bentuk diperiksa dengan regex (tanpa nol di depan, tanpa
+// desimal/eksponen/tanda), lalu besarnya dibandingkan secara eksak dengan BigInt (tanpa konversi ke Number).
+const USER_ID_PATTERN = /^[1-9]\d{0,15}$/;
+const MAX_USER_ID = BigInt(Number.MAX_SAFE_INTEGER);
+
+function isValidUserId(item) {
+    return USER_ID_PATTERN.test(item) && BigInt(item) <= MAX_USER_ID;
+}
 
 export const MAX_ALLOWED_USERS = 50;
 
@@ -52,7 +61,7 @@ export function parseAllowedUserIds(raw) {
     const ids = new Set();
 
     items.forEach((item, index) => {
-        if (!USER_ID_PATTERN.test(item)) {
+        if (!isValidUserId(item)) {
             // Isi item sengaja tidak ditampilkan; cukup posisinya.
             throw new BotConfigError(
                 `TELEGRAM_ALLOWED_USER_IDS tidak valid: item ke-${index + 1} harus berupa ID Telegram berupa angka positif ` +

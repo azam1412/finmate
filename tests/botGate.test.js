@@ -174,6 +174,18 @@ describe("createGate: pengguna yang diizinkan", () => {
         assert.deepEqual(checked, [String(OWNER)]);
     });
 
+    test("ID 16 digit (batas aman JavaScript) yang ada di allowlist lolos; ID 1 lebih besar tidak", async () => {
+        const max = Number.MAX_SAFE_INTEGER;
+        const { gate } = makeGate({ allowedUserIds: new Set([String(max)]) });
+
+        const ok = fakeCtx({ from: { id: max, is_bot: false }, chat: { id: max, type: "private" } });
+        assert.equal(await run(gate, ok), true);
+        assert.equal(ok.state.telegramUserId, "9007199254740991");
+
+        const other = fakeCtx({ from: { id: max - 1, is_bot: false }, chat: { id: max - 1, type: "private" } });
+        assert.equal(await run(gate, other), false);
+    });
+
     test("rate limit: kelebihan ditolak, satu peringatan, selanjutnya diam", async () => {
         const limiter = createRateLimiter({ limit: 2, windowMs: 60_000 });
         const { gate } = makeGate({ rateLimiter: limiter });

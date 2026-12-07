@@ -51,6 +51,38 @@ describe("parseAllowedUserIds (fail-closed)", () => {
         assert.deepEqual([...parseAllowedUserIds(" 1 , 22 ,333 ")], ["1", "22", "333"]);
     });
 
+    test("ID 15 digit, 16 digit yang masih aman, dan batas maksimum diterima sebagai string", () => {
+        const fifteen = "123456789012345";
+        const sixteenSafe = "1234567890123456";
+        const max = String(Number.MAX_SAFE_INTEGER); // 9007199254740991
+
+        assert.equal(max, "9007199254740991");
+        assert.deepEqual([...parseAllowedUserIds(fifteen)], [fifteen]);
+        assert.deepEqual([...parseAllowedUserIds(sixteenSafe)], [sixteenSafe]);
+        assert.deepEqual([...parseAllowedUserIds(max)], [max]);
+        assert.deepEqual([...parseAllowedUserIds(`1,${max}, ${sixteenSafe}`)], ["1", max, sixteenSafe]);
+    });
+
+    test("batas maksimum tepat: MAX_SAFE_INTEGER diterima, MAX_SAFE_INTEGER + 1 dan di atasnya ditolak", () => {
+        // Di atas 2^53 beberapa bilangan bulat tidak lagi bisa dibedakan sebagai Number (…992 dan …993 sama).
+        // Keduanya tetap ditolak karena di atas batas.
+        assert.equal(Number("9007199254740993"), Number("9007199254740992"));
+
+        assert.equal(parseAllowedUserIds("9007199254740991").size, 1);
+        for (const over of ["9007199254740992", "9007199254740993", "9007199254740999"]) {
+            assert.match(messageOf(() => parseAllowedUserIds(over)), /item ke-1/, over);
+        }
+    });
+
+    test("ID yang diterima dikembalikan apa adanya (string) dan cocok dengan String(ctx.from.id)", () => {
+        for (const id of ["1", "123456789012345", "1234567890123456", String(Number.MAX_SAFE_INTEGER)]) {
+            const [value] = [...parseAllowedUserIds(id)];
+            assert.equal(typeof value, "string");
+            assert.equal(value, id);
+            assert.equal(value, String(Number(id)), "tanpa notasi eksponen atau pembulatan");
+        }
+    });
+
     test("duplikat digabung", () => {
         assert.deepEqual([...parseAllowedUserIds("5,5,6")], ["5", "6"]);
     });
@@ -73,7 +105,14 @@ describe("parseAllowedUserIds (fail-closed)", () => {
             ",123": 1,
             "12 34": 1,
             "0123": 1,
-            "1234567890123456": 1, // 16 digit
+            "9007199254740992": 1, // MAX_SAFE_INTEGER + 1
+            "9999999999999999": 1, // 16 digit, di atas batas
+            "10000000000000000": 1, // 17 digit
+            "123456789012345678901234567890": 1,
+            "+123": 1,
+            "1_000": 1,
+            "0x1F": 1,
+            "١٢٣": 1, // angka non-ASCII
             "@pemilik": 1,
         };
 
@@ -82,7 +121,7 @@ describe("parseAllowedUserIds (fail-closed)", () => {
             assert.match(message, new RegExp(`item ke-${position}\\b`), raw);
 
             for (const piece of raw.split(",").map((part) => part.trim()).filter(Boolean)) {
-                if (!/^[1-9]\d{0,14}$/.test(piece)) {
+                if (!/^[1-9]\d{0,15}$/.test(piece) || BigInt(piece.replace(/\D/g, "") || "0") > BigInt(Number.MAX_SAFE_INTEGER)) {
                     assert.ok(!message.includes(piece), `pesan tidak boleh memuat "${piece}"`);
                 }
             }
