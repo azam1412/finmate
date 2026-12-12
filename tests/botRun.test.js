@@ -122,6 +122,7 @@ describe("runBot dengan Telegraf asli dan server Telegram palsu (polling nyata)"
         const sink = captureOut();
         const logger = createLogger({ secrets: [FAKE_TOKEN], out: sink.out });
         const bot = buildBot({
+            resolveUserId: async () => 1n,
             token: FAKE_TOKEN,
             allowedUserIds: new Set(["111"]),
             logger,

@@ -1,7 +1,7 @@
 // Titik masuk untuk MENJALANKAN bot Telegram (npm run bot). Berjalan sebagai proses terpisah dari
 // server Express (src/server.js). Satu-satunya file yang memicu launch() (lewat runBot).
 //
-// Stage 3A: fondasi saja. Tidak ada akses database, tidak ada transaksi.
+// Stage 3B: database hanya DIBACA untuk memetakan identitas Telegram. Belum ada transaksi.
 
 import "dotenv/config";
 import { BotConfigError, findUnsafeDebugSetting, resolveBotConfig } from "./config/bot.js";
@@ -47,12 +47,29 @@ process.on("unhandledRejection", (reason) => {
     process.exit(1);
 });
 
+// Diimpor SETELAH konfigurasi tervalidasi: memuat Prisma Client dapat ikut memuat .env.
+let prisma;
+
+try {
+    ({ default: prisma } = await import("./config/database.js"));
+    await prisma.$connect();
+} catch (error) {
+    // Hanya kode error: pesan Prisma dapat memuat alamat server database.
+    logger.error(`Bot tidak dijalankan: database tidak dapat dihubungi (${error?.errorCode ?? error?.name})`);
+    process.exit(1);
+}
+
+const { findUserIdByTelegramId } = await import("./services/identityService.js");
+
 const bot = buildBot({
     token: config.token,
     allowedUserIds: config.allowedUserIds,
+    resolveUserId: (telegramUserId) => findUserIdByTelegramId(prisma, telegramUserId),
     logger,
 });
 
 const code = await runBot({ bot, logger });
+
+await prisma.$disconnect();
 
 process.exit(code);

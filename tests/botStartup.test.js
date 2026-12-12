@@ -83,7 +83,7 @@ describe("mengimpor dan membangun bot tidak menjalankan apa pun", () => {
         const code = `
             const m = await import(${JSON.stringify(pathToFileURL(path.join(ROOT, "src/bot/createBot.js")).href)});
             const l = await import(${JSON.stringify(pathToFileURL(path.join(ROOT, "src/bot/safeLog.js")).href)});
-            const bot = m.buildBot({ token: ${JSON.stringify(FAKE_TOKEN)}, allowedUserIds: new Set(["1"]), logger: l.createLogger() });
+            const bot = m.buildBot({ token: ${JSON.stringify(FAKE_TOKEN)}, allowedUserIds: new Set(["1"]), resolveUserId: async () => null, logger: l.createLogger() });
             console.log("BUILT", typeof bot.handleUpdate, typeof bot.launch, bot.polling === undefined);
         `;
         const { code: exitCode, output } = await runNode(["--input-type=module", "-e", code], {});
@@ -111,12 +111,18 @@ const rel = (file) => path.relative(ROOT, file).replaceAll("\\", "/");
 const BOT_FILES = [BOT_FILE, path.join(ROOT, "src/config/bot.js"), ...listJs(path.join(ROOT, "src/bot"))];
 
 describe("batas Stage 3A (pemeriksaan statis)", () => {
-    test("kode bot tidak menyentuh database, service transaksi, atau Prisma", () => {
+    test("kode bot tidak menyentuh service transaksi; database hanya dirangkai di src/bot.js", () => {
         for (const file of BOT_FILES) {
             const code = codeOf(file);
-            assert.ok(!/prisma/i.test(code), `${rel(file)} tidak boleh menyebut prisma`);
-            assert.ok(!/config\/database/.test(code), rel(file));
-            assert.ok(!/\/services\//.test(code), `${rel(file)} tidak boleh mengimpor service`);
+            // Stage 3B: hanya titik masuk src/bot.js yang merangkai database dan identityService.
+            if (file !== BOT_FILE) {
+                assert.ok(!/prisma/i.test(code), `${rel(file)} tidak boleh menyebut prisma`);
+                assert.ok(!/config\/database/.test(code), rel(file));
+                assert.ok(!/\/services\//.test(code), `${rel(file)} tidak boleh mengimpor service`);
+            } else {
+                const services = [...code.matchAll(/services\/(\w+)\.js/g)].map((m) => m[1]);
+                assert.deepEqual(services, ["identityService"]);
+            }
             assert.ok(!/\/controllers\//.test(code), rel(file));
         }
     });

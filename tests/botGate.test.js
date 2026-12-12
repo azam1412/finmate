@@ -226,6 +226,7 @@ describe("bot lengkap lewat server Telegram palsu (handleUpdate)", () => {
         fake = await startFakeTelegram();
         log = captureOut();
         bot = buildBot({
+            resolveUserId: async () => 1n,
             token: FAKE_TOKEN,
             allowedUserIds: new Set([String(OWNER)]),
             logger: createLogger({ secrets: [FAKE_TOKEN], out: log.out }),
@@ -302,6 +303,7 @@ describe("bot lengkap lewat server Telegram palsu (handleUpdate)", () => {
         const fake2 = await startFakeTelegram();
         const log2 = captureOut();
         const bot2 = buildBot({
+            resolveUserId: async () => 1n,
             token: FAKE_TOKEN,
             allowedUserIds: new Set([String(OWNER)]),
             logger: createLogger({ secrets: [FAKE_TOKEN], out: log2.out }),
