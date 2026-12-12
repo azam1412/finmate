@@ -79,11 +79,31 @@ export function parseAllowedUserIds(raw) {
     return ids;
 }
 
-// Mengembalikan { token, allowedUserIds } atau melempar BotConfigError.
+// Zona waktu untuk TAMPILAN tanggal di bot (Stage 3C). Kosong = Asia/Jakarta.
+export const DEFAULT_TIME_ZONE = "Asia/Jakarta";
+
+export function parseTimeZone(raw) {
+    const text = typeof raw === "string" ? raw.trim() : "";
+
+    if (text === "") {
+        return DEFAULT_TIME_ZONE;
+    }
+
+    try {
+        new Intl.DateTimeFormat("en-CA", { timeZone: text });
+    } catch {
+        throw new BotConfigError("BOT_TIMEZONE bukan nama zona waktu yang valid (nilainya sengaja tidak ditampilkan).");
+    }
+
+    return text;
+}
+
+// Mengembalikan { token, allowedUserIds, timeZone } atau melempar BotConfigError.
 export function resolveBotConfig(env) {
     return {
         token: parseBotToken(env.TELEGRAM_BOT_TOKEN),
         allowedUserIds: parseAllowedUserIds(env.TELEGRAM_ALLOWED_USER_IDS),
+        timeZone: parseTimeZone(env.BOT_TIMEZONE),
     };
 }
 

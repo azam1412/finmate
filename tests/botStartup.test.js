@@ -114,14 +114,14 @@ describe("batas Stage 3A (pemeriksaan statis)", () => {
     test("kode bot tidak menyentuh service transaksi; database hanya dirangkai di src/bot.js", () => {
         for (const file of BOT_FILES) {
             const code = codeOf(file);
-            // Stage 3B: hanya titik masuk src/bot.js yang merangkai database dan identityService.
+            // Stage 3B/3C: hanya titik masuk src/bot.js yang merangkai database dan service BACA (identitas, saldo, query transaksi, label).
             if (file !== BOT_FILE) {
                 assert.ok(!/prisma/i.test(code), `${rel(file)} tidak boleh menyebut prisma`);
                 assert.ok(!/config\/database/.test(code), rel(file));
                 assert.ok(!/\/services\//.test(code), `${rel(file)} tidak boleh mengimpor service`);
             } else {
                 const services = [...code.matchAll(/services\/(\w+)\.js/g)].map((m) => m[1]);
-                assert.deepEqual(services, ["identityService"]);
+                assert.deepEqual(services.sort(), ["balanceService", "displayLookupService", "identityService", "transactionQueryService"]);
             }
             assert.ok(!/\/controllers\//.test(code), rel(file));
         }

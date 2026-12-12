@@ -5,6 +5,8 @@ import { Telegraf } from "telegraf";
 import { createGate } from "./middleware/gate.js";
 import { createIdentity } from "./middleware/identity.js";
 import { createRateLimiter } from "./rateLimiter.js";
+import { registerReadHandlers } from "./handlers/readHandlers.js";
+import { DEFAULT_TIME_ZONE } from "../config/bot.js";
 import { registerStaticHandlers } from "./handlers/staticHandlers.js";
 
 // Hanya jenis update ini yang diminta dari Telegram.
@@ -16,11 +18,13 @@ export const GENERIC_ERROR_REPLY = "Terjadi kesalahan. Silakan coba lagi.";
  * @param token            token bot (sudah divalidasi oleh config/bot.js)
  * @param allowedUserIds   Set<string> tidak kosong
  * @param resolveUserId    (telegramUserId) => Promise<userId|null>, wajib (Stage 3B)
+ * @param reads            opsional (Stage 3C): fungsi baca service backend; bila ada, Cek Saldo/Transaksi/Riwayat aktif
+ * @param timeZone         zona waktu tampilan tanggal (default Asia/Jakarta)
  * @param logger           dari createLogger (aman terhadap token)
  * @param rateLimiter      opsional (untuk pengujian)
  * @param telegramOptions  opsional, HANYA untuk pengujian (mis. apiRoot server palsu lokal)
  */
-export function buildBot({ token, allowedUserIds, resolveUserId, logger, rateLimiter, telegramOptions, now }) {
+export function buildBot({ token, allowedUserIds, resolveUserId, reads, timeZone = DEFAULT_TIME_ZONE, logger, rateLimiter, telegramOptions, now }) {
     const bot = new Telegraf(token, {
         handlerTimeout: 30_000,
         ...(telegramOptions ? { telegram: telegramOptions } : {}),
@@ -51,6 +55,11 @@ export function buildBot({ token, allowedUserIds, resolveUserId, logger, rateLim
     );
 
     bot.use(createIdentity({ resolveUserId, logger }));
+
+    // Didaftarkan SEBELUM handler statis supaya tombol/perintah baca mengambil alih "Segera hadir".
+    if (reads) {
+        registerReadHandlers(bot, { reads, timeZone, logger });
+    }
 
     registerStaticHandlers(bot);
 

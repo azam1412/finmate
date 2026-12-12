@@ -253,7 +253,7 @@ describe("bot lengkap lewat server Telegram palsu (handleUpdate)", () => {
         await bot.handleUpdate(privateMessage({ id: OWNER, text: "/menu" }));
         const markup = fake.sent()[0].body.reply_markup;
         const data = markup.inline_keyboard.flat().map((b) => b.callback_data);
-        assert.deepEqual(data, ["menu:saldo", "menu:catat", "menu:riwayat"]);
+        assert.deepEqual(data, ["menu:saldo", "menu:pending", "menu:riwayat", "menu:catat"]);
         assert.ok(!JSON.stringify(markup).includes(String(OWNER)));
     });
 

@@ -8,6 +8,7 @@ import {
     findUnsafeDebugSetting,
     parseAllowedUserIds,
     parseBotToken,
+    parseTimeZone,
     resolveBotConfig,
 } from "../src/config/bot.js";
 
@@ -181,6 +182,23 @@ describe("findUnsafeDebugSetting", () => {
     test("DEBUG kosong atau tidak terkait aman", () => {
         for (const value of [undefined, "", "express:*", "prisma:*", "-telegraf:*"]) {
             assert.equal(findUnsafeDebugSetting({ DEBUG: value }), null, String(value));
+        }
+    });
+});
+
+describe("zona waktu tampilan (Stage 3C)", () => {
+    test("kosong atau tidak ada -> Asia/Jakarta; nilai valid dipakai", () => {
+        assert.equal(parseTimeZone(undefined), "Asia/Jakarta");
+        assert.equal(parseTimeZone("  "), "Asia/Jakarta");
+        assert.equal(parseTimeZone("Asia/Makassar"), "Asia/Makassar");
+        assert.equal(resolveBotConfig({ TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_ALLOWED_USER_IDS: "42" }).timeZone, "Asia/Jakarta");
+    });
+
+    test("nilai tidak valid ditolak tanpa menampilkan nilainya", () => {
+        for (const value of ["Bukan/Zona", "WIB!!", "../etc"]) {
+            const message = messageOf(() => parseTimeZone(value));
+            assert.ok(message.includes("BOT_TIMEZONE"));
+            assert.ok(!message.includes(value));
         }
     });
 });

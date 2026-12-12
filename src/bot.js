@@ -1,7 +1,7 @@
 // Titik masuk untuk MENJALANKAN bot Telegram (npm run bot). Berjalan sebagai proses terpisah dari
 // server Express (src/server.js). Satu-satunya file yang memicu launch() (lewat runBot).
 //
-// Stage 3B: database hanya DIBACA untuk memetakan identitas Telegram. Belum ada transaksi.
+// Stage 3B/3C: database hanya DIBACA (identitas Telegram, saldo, transaksi). Belum ada penulisan.
 
 import "dotenv/config";
 import { BotConfigError, findUnsafeDebugSetting, resolveBotConfig } from "./config/bot.js";
@@ -60,11 +60,22 @@ try {
 }
 
 const { findUserIdByTelegramId } = await import("./services/identityService.js");
+const { getWalletBalances } = await import("./services/balanceService.js");
+const { listTransactions } = await import("./services/transactionQueryService.js");
+const { getWalletLabels, getCategoryLabels } = await import("./services/displayLookupService.js");
 
 const bot = buildBot({
     token: config.token,
     allowedUserIds: config.allowedUserIds,
     resolveUserId: (telegramUserId) => findUserIdByTelegramId(prisma, telegramUserId),
+    // Stage 3C: hanya fungsi BACA. Semua menerima userId internal dari middleware identitas.
+    reads: {
+        getWalletBalances: (userId) => getWalletBalances(prisma, userId),
+        listTransactions: (userId, query) => listTransactions(userId, query),
+        getWalletLabels: (userId, ids) => getWalletLabels(prisma, userId, ids),
+        getCategoryLabels: (userId, ids) => getCategoryLabels(prisma, userId, ids),
+    },
+    timeZone: config.timeZone,
     logger,
 });
 
