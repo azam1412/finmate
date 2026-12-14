@@ -28,9 +28,24 @@ export const TEXTS = Object.freeze({
         "Pencatatan, konfirmasi, dan pembatalan transaksi belum aktif.",
     freeText: "Fitur chat bebas belum tersedia. Ketik /menu atau /bantuan.",
     comingSoon: "Segera hadir",
+    // Stage 3D: dipakai bila pencatatan aktif.
+    startRecording:
+        "Halo! Ini Finmate, asisten pencatat keuangan pribadi.\n" +
+        "Ketik /catat untuk mencatat transaksi, /menu untuk menu, atau /bantuan untuk bantuan.",
+    helpRecording:
+        "Bantuan Finmate\n" +
+        "/start - memulai\n" +
+        "/menu - menampilkan menu\n" +
+        "/bantuan - menampilkan bantuan ini\n" +
+        "/saldo - saldo dompet\n" +
+        "/transaksi - transaksi menunggu konfirmasi\n" +
+        "/riwayat - riwayat transaksi\n" +
+        "/catat - catat pemasukan, pengeluaran, atau transfer\n" +
+        "/batal - membatalkan draft yang sedang diisi\n" +
+        "Saldo baru berubah setelah transaksi dikonfirmasi.",
 });
 
-function menuKeyboard() {
+export function menuKeyboard() {
     return Markup.inlineKeyboard([
         [Markup.button.callback("Cek Saldo", MENU_ACTIONS.saldo)],
         [Markup.button.callback("Cek Transaksi", MENU_ACTIONS.pending)],
@@ -39,10 +54,10 @@ function menuKeyboard() {
     ]);
 }
 
-export function registerStaticHandlers(bot) {
-    bot.start((ctx) => ctx.reply(TEXTS.start));
+export function registerStaticHandlers(bot, { recording = false } = {}) {
+    bot.start((ctx) => ctx.reply(recording ? TEXTS.startRecording : TEXTS.start));
     bot.command("menu", (ctx) => ctx.reply(TEXTS.menu, menuKeyboard()));
-    bot.command("bantuan", (ctx) => ctx.reply(TEXTS.help));
+    bot.command("bantuan", (ctx) => ctx.reply(recording ? TEXTS.helpRecording : TEXTS.help));
 
     // Tombol menu belum aktif. Callback data tetap hanya berupa konstanta di atas.
     bot.action(/^menu:(saldo|pending|catat|riwayat)$/, (ctx) => ctx.answerCbQuery(TEXTS.comingSoon));

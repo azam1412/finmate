@@ -1,7 +1,7 @@
 // Titik masuk untuk MENJALANKAN bot Telegram (npm run bot). Berjalan sebagai proses terpisah dari
 // server Express (src/server.js). Satu-satunya file yang memicu launch() (lewat runBot).
 //
-// Stage 3B/3C: database hanya DIBACA (identitas Telegram, saldo, transaksi). Belum ada penulisan.
+// Stage 3D: penulisan hanya lewat service transaksi backend (buat, konfirmasi, batalkan).
 
 import "dotenv/config";
 import { BotConfigError, findUnsafeDebugSetting, resolveBotConfig } from "./config/bot.js";
@@ -61,8 +61,12 @@ try {
 
 const { findUserIdByTelegramId } = await import("./services/identityService.js");
 const { getWalletBalances } = await import("./services/balanceService.js");
-const { listTransactions } = await import("./services/transactionQueryService.js");
+const { getTransaction, listTransactions } = await import("./services/transactionQueryService.js");
 const { getWalletLabels, getCategoryLabels } = await import("./services/displayLookupService.js");
+const { createIncome, createExpense, createTransfer } = await import("./services/transactionService.js");
+const { confirmTransaction } = await import("./services/confirmationService.js");
+const { cancelTransaction } = await import("./services/cancellationService.js");
+const { listActiveWallets, listUsableCategories } = await import("./services/selectionService.js");
 
 const bot = buildBot({
     token: config.token,
@@ -74,6 +78,17 @@ const bot = buildBot({
         listTransactions: (userId, query) => listTransactions(userId, query),
         getWalletLabels: (userId, ids) => getWalletLabels(prisma, userId, ids),
         getCategoryLabels: (userId, ids) => getCategoryLabels(prisma, userId, ids),
+    },
+    // Stage 3D: pencatatan. Ownership dan aturan saldo diperiksa di service.
+    writes: {
+        createIncome,
+        createExpense,
+        createTransfer,
+        confirmTransaction,
+        cancelTransaction,
+        getTransaction: (userId, id) => getTransaction(userId, id),
+        listActiveWallets: (userId) => listActiveWallets(prisma, userId),
+        listUsableCategories: (userId, type) => listUsableCategories(prisma, userId, type),
     },
     timeZone: config.timeZone,
     logger,

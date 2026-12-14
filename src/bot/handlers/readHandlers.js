@@ -2,7 +2,7 @@
 //
 // ATURAN:
 //  - Hanya MEMBACA lewat fungsi `reads` yang disuntikkan (service backend). Tidak ada perhitungan saldo
-//    atau query di sini, dan tidak ada tombol/aksi yang mengubah data.
+//    atau query di sini. Aksi yang mengubah data ada di transactionHandlers.js (Stage 3D).
 //  - userId internal HANYA dari ctx.state.userId (diisi middleware identitas 3B). Teks pesan dan
 //    callback data tidak pernah dibaca sebagai userId; callback data pagination hanya memuat nomor halaman.
 //  - Gagal membaca data: balasan generik; log hanya berisi KODE error (pesan Prisma bisa memuat
@@ -31,7 +31,7 @@ function safeCode(error) {
         : "";
 }
 
-export function registerReadHandlers(bot, { reads, timeZone, logger, pageSize = PAGE_SIZE }) {
+export function registerReadHandlers(bot, { reads, timeZone, logger, pageSize = PAGE_SIZE, reviewButtons = false }) {
     if (!reads) {
         throw new TypeError("reads wajib diisi");
     }
@@ -101,7 +101,19 @@ export function registerReadHandlers(bot, { reads, timeZone, logger, pageSize = 
             buttons.push(Markup.button.callback("Berikutnya ▶", `${kind}:${pagination.page + 1}`));
         }
 
-        return { text, keyboard: buttons.length > 0 ? Markup.inlineKeyboard([buttons]) : undefined };
+        // Stage 3D: tombol Tinjau membuka kartu transaksi PENDING (nomor sama dengan daftar).
+        const rows = [];
+
+        if (pending && reviewButtons && transactions.length > 0) {
+            const first = (pagination.page - 1) * pagination.limit;
+            rows.push(transactions.map((tx, index) => Markup.button.callback(`Tinjau ${first + index + 1}`, `t:view:${tx.id}`)));
+        }
+
+        if (buttons.length > 0) {
+            rows.push(buttons);
+        }
+
+        return { text, keyboard: rows.length > 0 ? Markup.inlineKeyboard(rows) : undefined };
     }
 
     // Membaca data dengan aman: hanya bagian baca yang dibungkus, sehingga error pengiriman Telegram
